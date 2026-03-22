@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LanFlow - 局域网文件传输</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        .service-start-section {
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 50vh;
+        }
+
+        .service-start-section.show {
+            display: flex;
+        }
+
+        .btn-start-service {
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            color: white;
+            font-size: 18px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-start-service:hover {
+            background: var(--primary-hover);
+        }
+
+        .password-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .password-modal.show {
+            display: flex;
+        }
+
+        .password-modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            text-align: center;
+            width: 300px;
+        }
+
+        .password-modal-content h2 {
+            margin-bottom: 20px;
+            font-size: 18px;
+        }
+
+        .password-modal-content .input {
+            width: 100%;
+            margin-bottom: 15px;
+        }
+
+        .service-closed-section {
+            display: none;
+            justify-content: center;
+            align-items: center;
+            min-height: 50vh;
+            color: #888;
+            font-size: 18px;
+        }
+
+        .service-closed-section.show {
+            display: flex;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .service-status {
+            color: #4CAF50;
+            font-size: 14px;
+        }
+
+        #main-content {
+            display: none;
+        }
+
+        #main-content.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="header-left">
+                <span class="logo-icon">📡</span>
+                <div class="header-title">
+                    <h1 class="title">LanFlow</h1>
+                    <span class="subtitle">局域网文件助手</span>
+                </div>
+            </div>
+            <div id="header-actions" class="header-actions">
+                <!-- 动态内容：服务开启时显示"已分享"和"取消分享"，服务关闭时显示设置按钮 -->
+            </div>
+        </header>
+
+        <!-- 服务关闭时显示：开启服务按钮 -->
+        <div id="service-start-section" class="service-start-section">
+            <button id="btn-start-service" class="btn-start-service">开启服务</button>
+        </div>
+
+        <!-- 客户端服务关闭时显示 -->
+        <div id="service-closed-section" class="service-closed-section">
+            <p>服务已关闭</p>
+        </div>
+
+        <!-- 主内容区域（服务开启后显示） -->
+        <div id="main-content">
+            <div id="drop-zone" class="drop-zone">
+                <div class="drop-zone-content">
+                    <span class="drop-icon">文件夹</span>
+                    <p class="drop-text">拖拽文件到此处或点击选择文件进行传输~</p>
+                </div>
+                <input type="file" id="file-input" multiple hidden>
+            </div>
+
+            <div class="list-header">
+                <div class="list-header-left">
+                    <input type="checkbox" id="select-all" class="checkbox">
+                    <label for="select-all" class="list-title">传输列表</label>
+                </div>
+                <div class="list-header-right">
+                    <button id="btn-batch-download" class="btn btn-text hidden">下载选中</button>
+                    <button id="btn-clear" class="btn btn-text">清空列表</button>
+                </div>
+            </div>
+
+            <div class="text-input-area">
+                <input type="text" id="text-input" class="text-input" placeholder="输入文本消息...">
+                <button id="btn-send-text" class="btn">发送</button>
+            </div>
+
+            <div id="file-list" class="file-list"></div>
+        </div>
+
+        <footer class="status-bar">
+            <span id="local-ip" class="local-ip"></span>
+        </footer>
+    </div>
+
+    <!-- 密码输入弹窗 -->
+    <div id="password-modal" class="password-modal">
+        <div class="password-modal-content">
+            <h2>请输入访问密码</h2>
+            <input type="password" id="input-password" class="input" placeholder="输入密码">
+            <button id="btn-submit-password" class="btn btn-primary" style="width:100%;">确认</button>
+            <p id="password-error" class="error-text hidden" style="color:#E53935;margin-top:10px;">密码错误</p>
+        </div>
+    </div>
+
+    <!-- 设置弹窗 -->
+    <div id="modal-settings" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>服务设置</h2>
+                <button class="btn-close" data-modal="modal-settings">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>访问密码</label>
+                    <input type="password" id="config-password" class="input" placeholder="留空则无需密码">
+                </div>
+                <div class="form-group">
+                    <label>选择网卡</label>
+                    <select id="config-ip" class="select"></select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-modal="modal-settings">取消</button>
+                <button id="btn-save-config" class="btn btn-primary">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <script src="/static/app.js?v=5"></script>
+</body>
+</html>

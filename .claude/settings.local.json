@@ -1,0 +1,33 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__zai-mcp-server__analyze_image",
+      "Bash(git init:*)",
+      "Bash(git add:*)",
+      "Bash(git branch:*)",
+      "Bash(cd:*)",
+      "Bash(ls:*)",
+      "Bash(go build:*)",
+      "Read(//d D:/learn/ai/**)",
+      "Bash(./build.bat)",
+      "Bash(D:/learn/ai/LanFlow/build.bat)",
+      "Bash(curl:*)",
+      "Bash(taskkill:*)",
+      "Bash(git restore:*)",
+      "Bash(git status:*)",
+      "WebSearch",
+      "mcp__zai-mcp-server__ui_to_artifact",
+      "Bash(git commit:*)",
+      "Bash(git remote:*)",
+      "Bash(git push:*)",
+      "Bash(gh auth:*)",
+      "Bash(GIT_TERMINAL_PROMPT=0 git push -u origin develop master 2>&1)",
+      "Bash(gh repo:*)",
+      "Bash(gh api:*)",
+      "Bash(timeout:*)",
+      "Bash(git config:*)",
+      "Bash(du -sh .git/*)",
+      "Bash(sort -k5 -rh)"
+    ]
+  }
+}
