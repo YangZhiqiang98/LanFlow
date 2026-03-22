@@ -1,95 +1,100 @@
 # LanFlow
 
-A lightweight LAN file transfer and messaging service built with Go and Gin.
+局域网文件传输与消息服务，基于 Go + Gin 构建。
 
-## Features
+## 功能特点
 
-- **File Transfer**: Upload and download files over LAN
-- **Real-time Messaging**: WebSocket-based instant messaging
-- **Service Management**: Start/stop the service with authentication
-- **Cross-origin Support**: Accessible from any device on the local network
+- **文件传输** - 局域网内上传/下载文件
+- **实时消息** - WebSocket 驱动的即时通讯
+- **服务管理** - 开启/关闭服务，支持密码验证
+- **跨域访问** - 同一局域网下任意设备均可访问
 
-## Quick Start
+## 界面预览
 
-### Download Pre-built Binary
+![服务界面](image/README/image-20260322132931482.png)
 
-Download the latest release from [GitHub Releases](https://github.com/YangZhiqiang98/LanFlow/releases).
+![客户端界面](image/README/image-20260322133352499.png)
 
-### Run
+## 快速开始
+
+### 下载预编译版本
+
+从 [GitHub Releases](https://github.com/YangZhiqiang98/LanFlow/releases) 下载最新版本。
+
+### 运行
 
 ```bash
 ./lanflow.exe
 ```
 
-The server will start on port `14305` by default. Access the web interface at `http://<your-ip>:14305`.
+服务默认监听端口 `14305`，访问 `http://<你的IP>:14305` 打开Web界面。
 
-## Building from Source
+## 编译构建
 
-### Prerequisites
+### 环境要求
 
 - Go 1.25+
 
-### Build
+### 编译
 
-**Windows:**
+**Windows：**
 ```bash
 .\build.bat
 ```
 
-**Linux/macOS:**
+**Linux/macOS：**
 ```bash
 go build -o lanflow .
 ```
 
-### Run
+### 运行
 
 ```bash
 ./lanflow
 ```
 
-## Configuration
+## 配置说明
 
-| Environment Variable | Default | Description |
-|----------------------|---------|-------------|
-| `PORT` | `14305` | Server port |
+| 环境变量 | 默认值 | 说明 |
+|---------|--------|------|
+| `PORT` | `14305` | 服务端口 |
 
-Example:
+示例：
 ```bash
 PORT=8080 ./lanflow
 ```
 
-## Project Structure
+## 项目结构
 
 ```
 .
-├── handlers/          # HTTP handlers
-├── models/            # Data models
-├── services/          # Business logic
-├── static/            # Web frontend
-├── uploads/           # Uploaded files (git-ignored)
-├── utils/            # Utilities
-├── main.go           # Entry point
-└── build.bat         # Windows build script
+├── handlers/      # HTTP 处理器
+├── models/       # 数据模型
+├── services/     # 业务逻辑
+├── static/       # Web 前端资源
+├── utils/        # 工具函数
+├── main.go       # 程序入口
+└── build.bat     # Windows 编译脚本
 ```
 
-## API Endpoints
+## API 接口
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/` | Web interface |
-| `POST` | `/api/upload` | Upload file |
-| `GET` | `/api/download/:filename` | Download file |
-| `GET` | `/api/files` | List all files |
-| `DELETE` | `/api/records/:id` | Delete file record |
-| `DELETE` | `/api/records` | Clear all records |
-| `POST` | `/api/message` | Send message |
-| `GET` | `/api/config` | Get config |
-| `POST` | `/api/config` | Update config |
-| `GET` | `/api/service/status` | Service status |
-| `POST` | `/api/service/toggle` | Toggle service |
-| `POST` | `/api/auth` | Authenticate |
-| `GET` | `/api/ws` | WebSocket endpoint |
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| `GET` | `/` | Web 界面 |
+| `POST` | `/api/upload` | 上传文件 |
+| `GET` | `/api/download/:filename` | 下载文件 |
+| `GET` | `/api/files` | 获取文件列表 |
+| `DELETE` | `/api/records/:id` | 删除记录 |
+| `DELETE` | `/api/records` | 清空记录 |
+| `POST` | `/api/message` | 发送文本消息 |
+| `GET` | `/api/config` | 获取配置 |
+| `POST` | `/api/config` | 更新配置 |
+| `GET` | `/api/service/status` | 服务状态 |
+| `POST` | `/api/service/toggle` | 开关服务 |
+| `POST` | `/api/auth` | 密码验证 |
+| `GET` | `/api/ws` | WebSocket 端点 |
 
-## License
+## 开源许可
 
 MIT
