@@ -1,6 +1,7 @@
 package main
 
 import (
+	"embed"
 	"fmt"
 	"log"
 	"os"
@@ -9,6 +10,9 @@ import (
 	"lanflow/handlers"
 	"lanflow/utils"
 )
+
+//go:embed static/*
+var staticFiles embed.FS
 
 func main() {
 	// Get available IPs
@@ -50,10 +54,41 @@ func main() {
 		c.Next()
 	})
 
-	// Serve static files
-	r.Static("/static", "./static")
+	// Serve static files (embedded)
+	r.GET("/static/*filepath", func(c *gin.Context) {
+		fp := c.Param("filepath")
+		// Remove leading slash for embed.FS
+		if len(fp) > 0 && fp[0] == '/' {
+			fp = fp[1:]
+		}
+		content, err := staticFiles.ReadFile("static/" + fp)
+		if err != nil {
+			c.String(404, "File not found")
+			return
+		}
+		// Set content type based on extension
+		contentType := "text/plain"
+		if len(fp) > 0 {
+			switch {
+			case len(fp) >= 5 && fp[len(fp)-5:] == ".html":
+				contentType = "text/html"
+			case len(fp) >= 4 && fp[len(fp)-4:] == ".css":
+				contentType = "text/css"
+			case len(fp) >= 3 && fp[len(fp)-3:] == ".js":
+				contentType = "application/javascript"
+			}
+		}
+		c.Data(200, contentType, content)
+	})
+
+	// Handle root path - serve index.html
 	r.GET("/", func(c *gin.Context) {
-		c.File("./static/index.html")
+		content, err := staticFiles.ReadFile("static/index.html")
+		if err != nil {
+			c.String(404, "index.html not found")
+			return
+		}
+		c.Data(200, "text/html", content)
 	})
 
 	// API routes
