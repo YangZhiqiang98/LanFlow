@@ -37,6 +37,7 @@ func main() {
 	messageHandler := handlers.NewMessageHandler(configHandler)
 	configHandler.SetMessageHandler(messageHandler)
 	fileHandler := handlers.NewFileHandler("./uploads", messageHandler, configHandler)
+	messageHandler.SetRecordStore(fileHandler.GetRecordStore())
 
 	// Setup Gin
 	gin.SetMode(gin.ReleaseMode)

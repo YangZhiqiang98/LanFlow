@@ -491,7 +491,7 @@ function initWebSocket() {
         } else if (msg.type === 'service_on') {
             checkServiceStatus();
         } else if (msg.type === 'text') {
-            showToast(`收到文本消息`);
+            showToast(`收到消息: ${msg.content}`);
         } else if (msg.type === 'upload') {
             showToast(`收到新文件: ${msg.content}`);
         }
