@@ -296,17 +296,54 @@ function updateBatchDownloadButton() {
     }
 }
 
-function batchDownload() {
-    const checkboxes = fileList.querySelectorAll('.file-checkbox:checked');
-    let count = 0;
-    checkboxes.forEach(cb => {
-        const filename = cb.dataset.filename;
-        if (filename) {
-            downloadFile(filename);
-            count++;
+async function batchDownload() {
+    const checkboxes = Array.from(fileList.querySelectorAll('.file-checkbox:checked'));
+    const filenames = checkboxes.map(cb => cb.dataset.filename).filter(Boolean);
+
+    if (filenames.length === 0) {
+        return;
+    }
+
+    if (filenames.length === 1) {
+        downloadFile(filenames[0]);
+        return;
+    }
+
+    if (!canSaveToDirectory()) {
+        showToast('当前浏览器不支持一次选择目录，请使用 Chrome/Edge 或关闭下载前询问保存位置', true);
+        return;
+    }
+
+    let directoryHandle;
+    try {
+        directoryHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+    } catch (err) {
+        if (err && err.name === 'AbortError') {
+            showToast('已取消下载');
+            return;
         }
-    });
-    showToast(`开始下载 ${count} 个文件`);
+        console.error('Failed to choose download directory', err);
+        showToast('选择下载目录失败', true);
+        return;
+    }
+
+    let success = 0;
+    const failed = [];
+    for (const filename of filenames) {
+        try {
+            await saveFileToDirectory(directoryHandle, filename);
+            success++;
+        } catch (err) {
+            console.error(`Failed to download ${filename}`, err);
+            failed.push(filename);
+        }
+    }
+
+    if (failed.length > 0) {
+        showToast(`已下载 ${success} 个文件，失败 ${failed.length} 个`, true);
+    } else {
+        showToast(`已下载 ${success} 个文件`);
+    }
 }
 
 function formatSize(bytes) {
@@ -331,6 +368,32 @@ function downloadFile(filename) {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
+}
+
+function canSaveToDirectory() {
+    return window.isSecureContext && typeof window.showDirectoryPicker === 'function';
+}
+
+async function saveFileToDirectory(directoryHandle, filename) {
+    const url = `/api/download/${encodeURIComponent(filename)}`;
+    const resp = await fetch(url);
+    if (!resp.ok) {
+        throw new Error(`download failed with status ${resp.status}`);
+    }
+
+    const fileHandle = await directoryHandle.getFileHandle(getLocalFilename(filename), { create: true });
+    const writable = await fileHandle.createWritable();
+    if (resp.body && typeof resp.body.pipeTo === 'function') {
+        await resp.body.pipeTo(writable);
+    } else {
+        await writable.write(await resp.blob());
+        await writable.close();
+    }
+}
+
+function getLocalFilename(filename) {
+    const parts = filename.split(/[\\/]/);
+    return parts[parts.length - 1] || 'download';
 }
 
 function copyText(text) {
