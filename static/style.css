@@ -418,6 +418,19 @@ body {
     color: var(--text-secondary);
 }
 
+.form-group .checkbox-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    margin-bottom: 0;
+    cursor: pointer;
+}
+
+.form-group .checkbox-option span {
+    font-size: 13px;
+}
+
 .input,
 .select,
 .textarea {

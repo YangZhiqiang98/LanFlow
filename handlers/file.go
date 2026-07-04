@@ -1,10 +1,12 @@
 package handlers
 
 import (
+	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"lanflow/models"
@@ -44,7 +46,13 @@ func (h *FileHandler) Upload(c *gin.Context) {
 	}
 	defer file.Close()
 
-	dst, err := os.Create(filepath.Join(h.uploadPath, header.Filename))
+	filename, err := safeLocalFilename(header.Filename)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid filename"})
+		return
+	}
+
+	dst, err := os.Create(filepath.Join(h.uploadPath, filename))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -60,7 +68,7 @@ func (h *FileHandler) Upload(c *gin.Context) {
 	}
 
 	h.recordStore.Add(&models.TransferRecord{
-		Filename: header.Filename,
+		Filename: filename,
 		Size:     written,
 		Type:     "upload",
 		FromIP:   c.ClientIP(),
@@ -70,13 +78,13 @@ func (h *FileHandler) Upload(c *gin.Context) {
 	if h.msgHandler != nil {
 		h.msgHandler.Broadcast(Message{
 			Type:    "upload",
-			Content: header.Filename,
+			Content: filename,
 			FromIP:  c.ClientIP(),
 		})
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"filename": header.Filename,
+		"filename": filename,
 		"size":     written,
 	})
 }
@@ -86,15 +94,27 @@ func (h *FileHandler) Download(c *gin.Context) {
 		c.JSON(http.StatusForbidden, gin.H{"error": "服务已关闭"})
 		return
 	}
-	filename := c.Param("filename")
-	filepath := filepath.Join(h.uploadPath, filename)
+	path, filename, err := h.uploadFilePath(c.Param("filename"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid filename"})
+		return
+	}
 
-	if _, err := os.Stat(filepath); os.IsNotExist(err) {
+	info, err := os.Stat(path)
+	if os.IsNotExist(err) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "file not found"})
+		return
+	}
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	if info.IsDir() {
 		c.JSON(http.StatusNotFound, gin.H{"error": "file not found"})
 		return
 	}
 
-	c.File(filepath)
+	c.FileAttachment(path, filename)
 }
 
 func (h *FileHandler) ListFiles(c *gin.Context) {
@@ -138,4 +158,20 @@ func (h *FileHandler) DeleteRecord(c *gin.Context) {
 func (h *FileHandler) ClearRecords(c *gin.Context) {
 	h.recordStore.Clear()
 	c.JSON(http.StatusOK, gin.H{"message": "records cleared"})
+}
+
+func (h *FileHandler) uploadFilePath(filename string) (string, string, error) {
+	localName, err := safeLocalFilename(filename)
+	if err != nil {
+		return "", "", err
+	}
+	return filepath.Join(h.uploadPath, localName), localName, nil
+}
+
+func safeLocalFilename(filename string) (string, error) {
+	localName := filepath.Base(filename)
+	if localName == "" || localName == "." || localName == ".." || strings.ContainsAny(localName, `/\`) {
+		return "", fmt.Errorf("invalid filename %q", filename)
+	}
+	return localName, nil
 }

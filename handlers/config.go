@@ -12,7 +12,7 @@ import (
 )
 
 type Config struct {
-	Port        int      `json:"port"`
+	Port       int      `json:"port"`
 	UploadPath string   `json:"upload_path"`
 	Password   string   `json:"password"`
 	IPs        []string `json:"ips"`
@@ -21,9 +21,17 @@ type Config struct {
 }
 
 type ConfigHandler struct {
-	config    *Config
+	config     *Config
 	msgHandler *MessageHandler
-	mu        sync.RWMutex
+	mu         sync.RWMutex
+}
+
+type configUpdateRequest struct {
+	Port       *int    `json:"port"`
+	UploadPath *string `json:"upload_path"`
+	Password   *string `json:"password"`
+	SelectedIP *string `json:"selected_ip"`
+	ServiceOn  *bool   `json:"service_on"`
 }
 
 func NewConfigHandler() *ConfigHandler {
@@ -63,23 +71,6 @@ func (h *ConfigHandler) GetConfig(c *gin.Context) {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
 
-	// Check if request is from the same machine by comparing client IP with server IPs
-	clientIP := getClientIP(c)
-	isAllowed := false
-
-	// Client must match one of the server's IPs exactly
-	for _, ip := range h.config.IPs {
-		if ip == clientIP {
-			isAllowed = true
-			break
-		}
-	}
-
-	// Also check if client is localhost (for same-machine access via localhost)
-	if clientIP == "127.0.0.1" || clientIP == "::1" || clientIP == "localhost" {
-		isAllowed = true
-	}
-
 	c.JSON(http.StatusOK, gin.H{
 		"port":         h.config.Port,
 		"upload_path":  h.config.UploadPath,
@@ -87,7 +78,8 @@ func (h *ConfigHandler) GetConfig(c *gin.Context) {
 		"ips":          h.config.IPs,
 		"selected_ip":  h.config.SelectedIP,
 		"service_on":   h.config.ServiceOn,
-		"allowed_edit": isAllowed,
+		"password_set": h.config.Password != "",
+		"allowed_edit": h.isAllowedClientLocked(c),
 	})
 }
 
@@ -95,34 +87,32 @@ func (h *ConfigHandler) UpdateConfig(c *gin.Context) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
-	clientIP := getClientIP(c)
-	isAllowed := false
-	for _, ip := range h.config.IPs {
-		if ip == clientIP {
-			isAllowed = true
-			break
-		}
-	}
-	if clientIP == "127.0.0.1" || clientIP == "::1" || clientIP == "localhost" {
-		isAllowed = true
-	}
-
-	if !isAllowed {
+	if !h.isAllowedClientLocked(c) {
 		c.JSON(http.StatusForbidden, gin.H{"error": "无权限修改配置"})
 		return
 	}
 
-	var req Config
+	var req configUpdateRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	h.config.Port = req.Port
-	h.config.UploadPath = req.UploadPath
-	h.config.Password = req.Password
-	h.config.SelectedIP = req.SelectedIP
-	h.config.ServiceOn = req.ServiceOn
+	if req.Port != nil {
+		h.config.Port = *req.Port
+	}
+	if req.UploadPath != nil {
+		h.config.UploadPath = *req.UploadPath
+	}
+	if req.Password != nil {
+		h.config.Password = *req.Password
+	}
+	if req.SelectedIP != nil {
+		h.config.SelectedIP = *req.SelectedIP
+	}
+	if req.ServiceOn != nil {
+		h.config.ServiceOn = *req.ServiceOn
+	}
 
 	c.JSON(http.StatusOK, gin.H{"message": "config updated"})
 }
@@ -147,19 +137,7 @@ func (h *ConfigHandler) ServiceToggle(c *gin.Context) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
-	clientIP := getClientIP(c)
-	isAllowed := false
-	for _, ip := range h.config.IPs {
-		if ip == clientIP {
-			isAllowed = true
-			break
-		}
-	}
-	if clientIP == "127.0.0.1" || clientIP == "::1" || clientIP == "localhost" {
-		isAllowed = true
-	}
-
-	if !isAllowed {
+	if !h.isAllowedClientLocked(c) {
 		c.JSON(http.StatusForbidden, gin.H{"error": "无权限"})
 		return
 	}
@@ -225,6 +203,22 @@ func (h *ConfigHandler) IsServiceOn() bool {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
 	return h.config.ServiceOn
+}
+
+func (h *ConfigHandler) IsAllowedClient(c *gin.Context) bool {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	return h.isAllowedClientLocked(c)
+}
+
+func (h *ConfigHandler) isAllowedClientLocked(c *gin.Context) bool {
+	clientIP := getClientIP(c)
+	for _, ip := range h.config.IPs {
+		if ip == clientIP {
+			return true
+		}
+	}
+	return clientIP == "127.0.0.1" || clientIP == "::1" || clientIP == "localhost"
 }
 
 // SetMessageHandler sets the message handler for broadcasting

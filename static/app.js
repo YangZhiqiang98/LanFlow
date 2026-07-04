@@ -309,41 +309,8 @@ async function batchDownload() {
         return;
     }
 
-    if (!canSaveToDirectory()) {
-        showToast('当前浏览器不支持一次选择目录，请使用 Chrome/Edge 或关闭下载前询问保存位置', true);
-        return;
-    }
-
-    let directoryHandle;
-    try {
-        directoryHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
-    } catch (err) {
-        if (err && err.name === 'AbortError') {
-            showToast('已取消下载');
-            return;
-        }
-        console.error('Failed to choose download directory', err);
-        showToast('选择下载目录失败', true);
-        return;
-    }
-
-    let success = 0;
-    const failed = [];
-    for (const filename of filenames) {
-        try {
-            await saveFileToDirectory(directoryHandle, filename);
-            success++;
-        } catch (err) {
-            console.error(`Failed to download ${filename}`, err);
-            failed.push(filename);
-        }
-    }
-
-    if (failed.length > 0) {
-        showToast(`已下载 ${success} 个文件，失败 ${failed.length} 个`, true);
-    } else {
-        showToast(`已下载 ${success} 个文件`);
-    }
+    filenames.forEach(downloadFile);
+    showToast(`开始下载 ${filenames.length} 个文件；若浏览器逐个询问路径，请关闭“下载前询问”`);
 }
 
 function formatSize(bytes) {
@@ -368,32 +335,6 @@ function downloadFile(filename) {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-}
-
-function canSaveToDirectory() {
-    return window.isSecureContext && typeof window.showDirectoryPicker === 'function';
-}
-
-async function saveFileToDirectory(directoryHandle, filename) {
-    const url = `/api/download/${encodeURIComponent(filename)}`;
-    const resp = await fetch(url);
-    if (!resp.ok) {
-        throw new Error(`download failed with status ${resp.status}`);
-    }
-
-    const fileHandle = await directoryHandle.getFileHandle(getLocalFilename(filename), { create: true });
-    const writable = await fileHandle.createWritable();
-    if (resp.body && typeof resp.body.pipeTo === 'function') {
-        await resp.body.pipeTo(writable);
-    } else {
-        await writable.write(await resp.blob());
-        await writable.close();
-    }
-}
-
-function getLocalFilename(filename) {
-    const parts = filename.split(/[\\/]/);
-    return parts[parts.length - 1] || 'download';
 }
 
 function copyText(text) {
@@ -457,6 +398,7 @@ function initModals() {
     });
 
     document.getElementById('btn-save-config').addEventListener('click', saveConfig);
+    document.getElementById('config-clear-password').addEventListener('change', updatePasswordClearState);
 }
 
 function openModal(id) {
@@ -500,7 +442,13 @@ async function loadConfig() {
         const resp = await fetch('/api/config', { cache: 'no-cache' });
         const data = await resp.json();
 
-        document.getElementById('config-password').value = data.password || '';
+        passwordSet = data.password_set === true;
+
+        const passwordInput = document.getElementById('config-password');
+        passwordInput.value = '';
+        passwordInput.placeholder = passwordSet ? '留空则保持原密码' : '留空则无需密码';
+        document.getElementById('config-clear-password').checked = false;
+        updatePasswordClearState();
 
         const select = document.getElementById('config-ip');
         select.innerHTML = '';
@@ -520,10 +468,16 @@ async function loadConfig() {
 }
 
 async function saveConfig() {
+    const passwordInput = document.getElementById('config-password');
+    const clearPassword = document.getElementById('config-clear-password').checked;
     const config = {
-        password: document.getElementById('config-password').value,
         selected_ip: document.getElementById('config-ip').value
     };
+    if (clearPassword) {
+        config.password = '';
+    } else if (passwordInput.value) {
+        config.password = passwordInput.value;
+    }
 
     try {
         await fetch('/api/config', {
@@ -535,8 +489,22 @@ async function saveConfig() {
         showToast('设置已保存');
         localIP = config.selected_ip;
         localIPEl.textContent = localIP;
+        if (clearPassword) {
+            passwordSet = false;
+        } else if (passwordInput.value) {
+            passwordSet = true;
+        }
     } catch (e) {
         showToast('保存失败', true);
+    }
+}
+
+function updatePasswordClearState() {
+    const clearPassword = document.getElementById('config-clear-password').checked;
+    const passwordInput = document.getElementById('config-password');
+    passwordInput.disabled = clearPassword;
+    if (clearPassword) {
+        passwordInput.value = '';
     }
 }
 
