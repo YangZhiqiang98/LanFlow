@@ -5,6 +5,7 @@ let selectedFiles = new Set();
 let serviceOn = false;
 let passwordSet = false;
 let authenticated = false;
+let toastTimeout = null;
 
 const dropZone = document.getElementById('drop-zone');
 const fileInput = document.getElementById('file-input');
@@ -289,7 +290,9 @@ function updateBatchDownloadButton() {
 
     if (hasFiles && hasSelection) {
         btn.classList.remove('hidden');
-        btn.textContent = `下载选中 (${selectedFiles.size})`;
+        btn.textContent = selectedFiles.size > 1 && canDownloadToDirectory()
+            ? `下载到文件夹 (${selectedFiles.size})`
+            : `下载选中 (${selectedFiles.size})`;
     } else {
         btn.classList.add('hidden');
         btn.textContent = '下载选中';
@@ -298,19 +301,72 @@ function updateBatchDownloadButton() {
 
 async function batchDownload() {
     const checkboxes = Array.from(fileList.querySelectorAll('.file-checkbox:checked'));
-    const filenames = checkboxes.map(cb => cb.dataset.filename).filter(Boolean);
+    const filenames = [...new Set(checkboxes.map(cb => cb.dataset.filename).filter(Boolean))];
 
     if (filenames.length === 0) {
         return;
     }
 
-    if (filenames.length === 1) {
-        downloadFile(filenames[0]);
+    if (filenames.length === 1 || !canDownloadToDirectory()) {
+        if (filenames.length > 1) {
+            showToast(`开始下载 ${filenames.length} 个文件；当前浏览器或连接不支持选择文件夹`, true);
+        }
+        filenames.forEach(downloadFile);
         return;
     }
 
-    filenames.forEach(downloadFile);
-    showToast(`开始下载 ${filenames.length} 个文件；若浏览器逐个询问路径，请关闭“下载前询问”`);
+    try {
+        await downloadFilesToDirectory(filenames);
+    } catch (err) {
+        if (err && err.name === 'AbortError') {
+            showToast('已取消选择下载文件夹');
+            return;
+        }
+        console.error('Failed to download files to directory', err);
+        showToast(`下载失败：${err.message || '无法写入所选文件夹'}`, true);
+    }
+}
+
+function canDownloadToDirectory() {
+    return window.isSecureContext && typeof window.showDirectoryPicker === 'function';
+}
+
+async function downloadFilesToDirectory(filenames) {
+    // 必须在点击事件的同步调用链中打开选择器，否则浏览器会拒绝该请求。
+    const directoryHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+    let completed = 0;
+
+    for (const filename of filenames) {
+        showToast(`正在下载 ${completed + 1}/${filenames.length}：${filename}`, false, 0);
+        await downloadFileToDirectory(directoryHandle, filename);
+        completed += 1;
+    }
+
+    showToast(`已下载 ${completed} 个文件到所选文件夹`);
+}
+
+async function downloadFileToDirectory(directoryHandle, filename) {
+    const response = await fetch(`/api/download/${encodeURIComponent(filename)}`);
+    if (!response.ok) {
+        throw new Error(`${filename} 下载失败（${response.status}）`);
+    }
+    if (!response.body) {
+        throw new Error(`${filename} 下载失败：浏览器不支持流式下载`);
+    }
+
+    const fileHandle = await directoryHandle.getFileHandle(filename, { create: true });
+    const writable = await fileHandle.createWritable();
+
+    try {
+        await response.body.pipeTo(writable);
+    } catch (err) {
+        try {
+            await writable.abort();
+        } catch {
+            // pipeTo 可能已关闭写入流，无需额外处理。
+        }
+        throw err;
+    }
 }
 
 function formatSize(bytes) {
@@ -538,11 +594,20 @@ function initWebSocket() {
     };
 }
 
-function showToast(message, isError = false) {
+function showToast(message, isError = false, duration = 3000) {
+    if (toastTimeout) {
+        clearTimeout(toastTimeout);
+        toastTimeout = null;
+    }
     toast.textContent = message;
     toast.className = 'toast';
-    if (isError) toast.style.background = '#E53935';
-    setTimeout(() => toast.classList.add('hidden'), 3000);
+    toast.style.background = isError ? '#E53935' : '#333';
+    if (duration > 0) {
+        toastTimeout = setTimeout(() => {
+            toast.classList.add('hidden');
+            toastTimeout = null;
+        }, duration);
+    }
 }
 
 // ============ 服务开关相关 ============

@@ -125,11 +125,23 @@ func main() {
 	if port == "" {
 		port = "14305"
 	}
+	certFile := os.Getenv("TLS_CERT_FILE")
+	keyFile := os.Getenv("TLS_KEY_FILE")
+	if (certFile == "") != (keyFile == "") {
+		log.Fatal("TLS_CERT_FILE and TLS_KEY_FILE must be set together")
+	}
 
 	fmt.Printf("LanFlow server starting...\n")
 	fmt.Printf("Local IPs: %v\n", ipList)
-	fmt.Printf("Access: http://%s:%s\n", defaultIP, port)
+	if certFile != "" {
+		fmt.Printf("Access: https://%s:%s\n", defaultIP, port)
+		if err := r.RunTLS(fmt.Sprintf(":%s", port), certFile, keyFile); err != nil {
+			log.Fatalf("Failed to start HTTPS server: %v", err)
+		}
+		return
+	}
 
+	fmt.Printf("Access: http://%s:%s\n", defaultIP, port)
 	if err := r.Run(fmt.Sprintf(":%s", port)); err != nil {
 		log.Fatalf("Failed to start server: %v", err)
 	}

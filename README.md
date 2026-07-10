@@ -29,6 +29,8 @@
 
 服务默认监听端口 `14305`，访问 `http://<你的IP>:14305` 打开Web界面。
 
+> 批量下载到本地文件夹需使用 Chrome 或 Edge，并通过 HTTPS 访问服务；HTTP 下浏览器不会授予网页写入本地目录的权限，LanFlow 会自动使用原有的逐文件下载方式。
+
 ## 编译构建
 
 ### 环境要求
@@ -58,10 +60,18 @@ go build -o lanflow .
 | 环境变量 | 默认值 | 说明 |
 |---------|--------|------|
 | `PORT` | `14305` | 服务端口 |
+| `TLS_CERT_FILE` | 空 | HTTPS 证书文件；与 `TLS_KEY_FILE` 同时设置时启用 HTTPS |
+| `TLS_KEY_FILE` | 空 | HTTPS 私钥文件；与 `TLS_CERT_FILE` 同时设置时启用 HTTPS |
 
 示例：
 ```bash
 PORT=8080 ./lanflow
+```
+
+启用 HTTPS（证书须被访问设备信任）：
+
+```bash
+TLS_CERT_FILE=./cert.pem TLS_KEY_FILE=./key.pem ./lanflow
 ```
 
 ## 项目结构
