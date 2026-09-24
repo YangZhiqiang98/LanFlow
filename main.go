@@ -3,15 +3,22 @@ package main
 import (
 	"embed"
 	"fmt"
+	"io/fs"
 	"log"
+	"net/http"
 	"os"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"lanflow/handlers"
 	"lanflow/utils"
 )
 
-//go:embed static/*
+// 嵌入前端构建产物（web/dist 由 `cd web && npm run build` 生成）。
+// all: 前缀确保以下划线/点开头的文件也被嵌入；
+// 产物目录缺失或为空时此处编译期报错（FR-R7-5），构建前端是 go build 的前置步骤。
+//
+//go:embed all:web/dist
 var staticFiles embed.FS
 
 func main() {
@@ -55,42 +62,11 @@ func main() {
 		c.Next()
 	})
 
-	// Serve static files (embedded)
-	r.GET("/static/*filepath", func(c *gin.Context) {
-		fp := c.Param("filepath")
-		// Remove leading slash for embed.FS
-		if len(fp) > 0 && fp[0] == '/' {
-			fp = fp[1:]
-		}
-		content, err := staticFiles.ReadFile("static/" + fp)
-		if err != nil {
-			c.String(404, "File not found")
-			return
-		}
-		// Set content type based on extension
-		contentType := "text/plain"
-		if len(fp) > 0 {
-			switch {
-			case len(fp) >= 5 && fp[len(fp)-5:] == ".html":
-				contentType = "text/html"
-			case len(fp) >= 4 && fp[len(fp)-4:] == ".css":
-				contentType = "text/css"
-			case len(fp) >= 3 && fp[len(fp)-3:] == ".js":
-				contentType = "application/javascript"
-			}
-		}
-		c.Data(200, contentType, content)
-	})
-
-	// Handle root path - serve index.html
-	r.GET("/", func(c *gin.Context) {
-		content, err := staticFiles.ReadFile("static/index.html")
-		if err != nil {
-			c.String(404, "index.html not found")
-			return
-		}
-		c.Data(200, "text/html", content)
-	})
+	// Static file server: 取根目录一次，避免每请求重复 Sub
+	dist, err := fs.Sub(staticFiles, "web/dist")
+	if err != nil {
+		log.Fatalf("Failed to locate embedded web/dist: %v", err)
+	}
 
 	// API routes
 	api := r.Group("/api")
@@ -119,6 +95,23 @@ func main() {
 		// WebSocket
 		api.GET("/ws", messageHandler.WebSocket)
 	}
+
+	// 未匹配路由：/api/* 返回 JSON 404；其余交给静态文件服务（"/" 由
+	// http.FileServer 自动返回 index.html，带哈希资源的 MIME 由 Go mime 库处理）。
+	// 无前端路由，未知静态路径一律 404，不做 history fallback。
+	r.NoRoute(func(c *gin.Context) {
+		p := c.Request.URL.Path
+		if strings.HasPrefix(p, "/api/") {
+			c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
+			return
+		}
+		if p != "/" && strings.HasSuffix(p, "/") {
+			// 目录请求不开放列表（不引入新攻击面）
+			c.String(http.StatusNotFound, "404 page not found")
+			return
+		}
+		http.FileServer(http.FS(dist)).ServeHTTP(c.Writer, c.Request)
+	})
 
 	// Get port from env or default
 	port := os.Getenv("PORT")

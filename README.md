@@ -36,19 +36,31 @@
 ### 环境要求
 
 - Go 1.25+
+- Node.js ≥22.12（构建期依赖，仅编译前端时需要；本机验证版本 v26.5.0）
 - UPX（用于压缩 Windows 可执行文件；可放置在 `tools/upx/upx.exe` 或加入系统 `PATH`）
 
 ### 编译
+
+前端界面为 React 工程（`web/`），构建产物 `web/dist/` 经 `go:embed` 嵌入可执行文件。**产物缺失时 `go build` 会在编译期报错（embed 找不到文件），因此构建前端是 `go build` 的前置步骤。**
 
 **Windows：**
 ```bash
 .\build.bat
 ```
 
-构建脚本会先移除调试符号，再使用 UPX 的 `--best --lzma` 模式压缩 `lanflow.exe`。可从 [UPX Releases](https://github.com/upx/upx/releases) 下载 Windows x64 版本，解压后将 `upx.exe` 放到 `tools/upx/`。
+一键脚本会依次完成：前端构建（首次自动 `npm install`）→ `go build -trimpath -ldflags "-s -w"` → UPX `--best --lzma` 压缩，任一步失败即以非 0 退出。可从 [UPX Releases](https://github.com/upx/upx/releases) 下载 Windows x64 版本，解压后将 `upx.exe` 放到 `tools/upx/`。
+
+**手动分步构建：**
+```bash
+cd web && npm install && npm run build   # 构建前端产物到 web/dist/
+cd ..
+go build -trimpath -ldflags "-s -w" -o lanflow.exe .
+```
 
 **Linux/macOS：**
 ```bash
+cd web && npm install && npm run build
+cd ..
 go build -o lanflow .
 ```
 
@@ -84,10 +96,12 @@ TLS_CERT_FILE=./cert.pem TLS_KEY_FILE=./key.pem ./lanflow
 ├── handlers/      # HTTP 处理器
 ├── models/       # 数据模型
 ├── services/     # 业务逻辑
-├── static/       # Web 前端资源
+├── static/       # 旧版原生前端资源（保留，未被路由引用）
 ├── utils/        # 工具函数
+├── web/          # React 前端子工程（Vite 构建）
+│   └── dist/     # 前端构建产物（go:embed 嵌入 exe，需先 npm run build 生成）
 ├── main.go       # 程序入口
-└── build.bat     # Windows 编译脚本
+└── build.bat     # Windows 一键编译脚本（前端构建 + go build + UPX）
 ```
 
 ## API 接口

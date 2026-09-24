@@ -14,6 +14,25 @@ if exist "%LOCAL_UPX%" (
     set "UPX_EXE=upx"
 )
 
+echo Building frontend (web)...
+pushd "%~dp0web"
+if not exist "node_modules" (
+    echo Installing frontend dependencies...
+    call npm install
+    if errorlevel 1 (
+        echo npm install failed!
+        popd
+        exit /b 1
+    )
+)
+call npm run build
+if errorlevel 1 (
+    echo Frontend build failed!
+    popd
+    exit /b 1
+)
+popd
+
 echo Building optimized LanFlow...
 go build -trimpath -ldflags "-s -w" -o %OUTPUT% .
 
