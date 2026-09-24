@@ -25,3 +25,6 @@ Thumbs.db
 # Build output
 dist/
 build/
+
+# Local build tools
+tools/upx/

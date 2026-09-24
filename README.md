@@ -36,6 +36,7 @@
 ### 环境要求
 
 - Go 1.25+
+- UPX（用于压缩 Windows 可执行文件；可放置在 `tools/upx/upx.exe` 或加入系统 `PATH`）
 
 ### 编译
 
@@ -43,6 +44,8 @@
 ```bash
 .\build.bat
 ```
+
+构建脚本会先移除调试符号，再使用 UPX 的 `--best --lzma` 模式压缩 `lanflow.exe`。可从 [UPX Releases](https://github.com/upx/upx/releases) 下载 Windows x64 版本，解压后将 `upx.exe` 放到 `tools/upx/`。
 
 **Linux/macOS：**
 ```bash
