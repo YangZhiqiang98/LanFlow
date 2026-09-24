@@ -8,6 +8,7 @@ import ServiceStartView from './components/ServiceStartView.jsx';
 import ServiceClosedView from './components/ServiceClosedView.jsx';
 import PasswordModal from './components/PasswordModal.jsx';
 import SettingsModal from './components/SettingsModal.jsx';
+import MainContent from './components/MainContent.jsx';
 
 // 应用状态机：checkServiceStatus 的声明式重写（锚点 static/app.js:28-66）。
 // view 派生规则：
@@ -131,7 +132,7 @@ export default function App() {
 
             {view === 'start' && <ServiceStartView onStart={startService} />}
             {view === 'closed' && <ServiceClosedView />}
-            {view === 'main' && <main className="main-content show">传输区（步骤 5 实现）</main>}
+            {view === 'main' && <MainContent records={records} reload={loadFiles} />}
             {view === 'password' && <PasswordModal onSuccess={() => setAuthenticated(true)} />}
 
             {settingsOpen && (

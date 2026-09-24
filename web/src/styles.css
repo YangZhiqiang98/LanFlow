@@ -502,3 +502,85 @@ body {
         margin-top: 8px;
     }
 }
+
+/* ===== 以下规则来自 static/index.html 的内联 <style>（React 版并入样式表，保证视觉一致） ===== */
+.service-start-section {
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 50vh;
+}
+
+.service-start-section.show {
+    display: flex;
+}
+
+.btn-start-service {
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    background: var(--primary-color);
+    color: white;
+    font-size: 18px;
+    border: none;
+    cursor: pointer;
+}
+
+.btn-start-service:hover {
+    background: var(--primary-hover);
+}
+
+.password-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+}
+
+.password-modal.show {
+    display: flex;
+}
+
+.password-modal-content {
+    background: white;
+    padding: 30px;
+    border-radius: 12px;
+    text-align: center;
+    width: 300px;
+}
+
+.password-modal-content h2 {
+    margin-bottom: 20px;
+    font-size: 18px;
+}
+
+.password-modal-content .input {
+    width: 100%;
+    margin-bottom: 15px;
+}
+
+.service-closed-section {
+    display: none;
+    justify-content: center;
+    align-items: center;
+    min-height: 50vh;
+    color: #888;
+    font-size: 18px;
+}
+
+.service-closed-section.show {
+    display: flex;
+}
+
+/* 原 index.html 使用 #main-content；React 条件渲染改用类名等价实现 */
+.main-content {
+    display: none;
+}
+
+.main-content.show {
+    display: block;
+}
