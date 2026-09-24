@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getConfig, getServiceStatus, getFiles } from './lib/api.js';
+import { getConfig, getServiceStatus, getFiles, toggleService } from './lib/api.js';
 import { useToast } from './context/ToastContext.jsx';
 import { useWebSocket } from './hooks/useWebSocket.js';
 import Header from './components/Header.jsx';
 import StatusBar from './components/StatusBar.jsx';
 import ServiceStartView from './components/ServiceStartView.jsx';
 import ServiceClosedView from './components/ServiceClosedView.jsx';
+import PasswordModal from './components/PasswordModal.jsx';
+import SettingsModal from './components/SettingsModal.jsx';
 
 // 应用状态机：checkServiceStatus 的声明式重写（锚点 static/app.js:28-66）。
 // view 派生规则：
@@ -19,6 +21,7 @@ export default function App() {
     const [authenticated, setAuthenticated] = useState(false);
     const [selectedIp, setSelectedIp] = useState('');
     const [records, setRecords] = useState([]);
+    const [settingsOpen, setSettingsOpen] = useState(false);
 
     const checkServiceStatus = useCallback(async () => {
         try {
@@ -88,19 +91,56 @@ export default function App() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [view]);
 
+    // 服务开关（锚点 app.js:703-732；R4-05/R4-06/R4-07）
+    const startService = useCallback(async () => {
+        try {
+            await toggleService('on');
+            setAuthenticated(true); // 视为本端已认证（锚点 app.js:710-711）
+            setStatus((s) => ({ ...s, serviceOn: true }));
+        } catch (e) {
+            showToast('开启服务失败', { isError: true });
+        }
+    }, [showToast]);
+
+    const stopService = useCallback(async () => {
+        try {
+            await toggleService('off');
+            setAuthenticated(false); // authenticated 重置（锚点 app.js:726-727）
+            setStatus((s) => ({ ...s, serviceOn: false }));
+        } catch (e) {
+            showToast('关闭服务失败', { isError: true });
+        }
+    }, [showToast]);
+
+    // 设置保存回调（锚点 app.js:544-552）
+    const onSettingsSaved = useCallback(({ passwordSet: nextPasswordSet, selectedIp: nextIp }) => {
+        setStatus((s) => ({ ...s, passwordSet: nextPasswordSet }));
+        setSelectedIp(nextIp);
+        // 服务端设置新密码后保持当前会话可用（基线不重查状态、视图不变）
+        if (nextPasswordSet) setAuthenticated(true);
+    }, []);
+
     return (
         <div className="container">
             <Header
                 serviceOn={status.serviceOn}
                 allowedEdit={status.allowedEdit}
-                onToggleService={() => {}}
-                onOpenSettings={() => {}}
+                onToggleService={stopService}
+                onOpenSettings={() => setSettingsOpen(true)}
             />
 
-            {view === 'start' && <ServiceStartView onStart={() => {}} />}
+            {view === 'start' && <ServiceStartView onStart={startService} />}
             {view === 'closed' && <ServiceClosedView />}
             {view === 'main' && <main className="main-content show">传输区（步骤 5 实现）</main>}
-            {view === 'password' && null}
+            {view === 'password' && <PasswordModal onSuccess={() => setAuthenticated(true)} />}
+
+            {settingsOpen && (
+                <SettingsModal
+                    onClose={() => setSettingsOpen(false)}
+                    onSaved={onSettingsSaved}
+                    onSelectedIpChange={setSelectedIp}
+                />
+            )}
 
             <StatusBar selectedIp={selectedIp} />
         </div>
