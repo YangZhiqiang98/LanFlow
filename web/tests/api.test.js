@@ -73,10 +73,12 @@ test('R2-01(自动): 11 个 REST 端点的方法、路径、请求体、请求�
 
     assert.equal(toggleOn.url, '/api/service/toggle');
     assert.equal(toggleOn.options.method, 'POST');
+    assert.equal(toggleOn.options.headers['Content-Type'], 'application/json');
     assert.deepEqual(JSON.parse(toggleOn.options.body), { action: 'on' });
 
     assert.equal(toggleOff.url, '/api/service/toggle');
     assert.equal(toggleOff.options.method, 'POST');
+    assert.equal(toggleOff.options.headers['Content-Type'], 'application/json');
     assert.deepEqual(JSON.parse(toggleOff.options.body), { action: 'off' });
 
     assert.equal(files.url, '/api/files');

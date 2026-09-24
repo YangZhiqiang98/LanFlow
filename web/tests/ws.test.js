@@ -36,13 +36,19 @@ function stubWebSocket(t) {
 
 const last = (arr) => arr[arr.length - 1];
 
-// R2-02：四类消息分别触发分发器，payload 正确传递
-test('R2-02(自动): 四类 WS 消息分发且 payload 透传', (t) => {
+// R2-02：四类消息分别触发分发器，payload 正确传递；并断言 /api/ws 连接 URL（R2-01 第 12 端点）
+test('R2-02(自动): WS 连接 URL 指向 /api/ws，四类消息分发且 payload 透传', (t) => {
     stubWebSocket(t);
     const received = [];
     const manager = createWsManager({ onMessage: (msg) => received.push(msg) });
     manager.connect();
     const ws = last(FakeWebSocket.instances);
+
+    // R2-01：GET /api/ws 的连接 URL——ws(s)://<host>/api/ws（锚点 static/app.js:568-569：
+    // https→wss、其余→ws，host 取 location.host；node 无 location 时 host 为空）
+    assert.ok(ws.url.startsWith('ws://') || ws.url.startsWith('wss://'), `连接 URL 应以 ws:// 或 wss:// 开头，实际：${ws.url}`);
+    assert.ok(ws.url.endsWith('/api/ws'), `连接 URL 应指向 /api/ws 端点，实际：${ws.url}`);
+    assert.equal(ws.url, 'ws:///api/ws', 'node 环境（http 语义、无 location.host）应构造 ws:///api/ws');
 
     ws.emitMessage({ type: 'service_on' });
     ws.emitMessage({ type: 'service_off' });

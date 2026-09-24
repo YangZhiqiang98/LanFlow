@@ -1,4 +1,4 @@
-import { formatSize } from '../lib/format.js';
+import { recordSizeLabel } from '../lib/format.js';
 import UploadProgressList from './UploadProgressList.jsx';
 
 // 传输记录渲染（锚点 static/app.js:157-209；R5-06/R5-07/R5-20）：
@@ -32,7 +32,7 @@ export default function FileList({ records, uploads, selectedIds, onToggle, onDe
                         </div>
                     );
                 }
-                const sizeLabel = record.size > 0 ? ` (${formatSize(record.size)})` : '';
+                const sizeLabel = recordSizeLabel(record.size);
                 return (
                     <div
                         className={selected ? 'file-item selected' : 'file-item'}
