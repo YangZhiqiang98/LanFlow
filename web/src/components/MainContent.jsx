@@ -5,6 +5,7 @@ import { uploadFile } from '../lib/upload.js';
 import { useToast } from '../context/ToastContext.jsx';
 import UploadZone from './UploadZone.jsx';
 import FileList from './FileList.jsx';
+import TextComposer from './TextComposer.jsx';
 
 // 主界面内容容器（锚点 static/index.html #main-content + static/app.js:92-145、248-300、302-328、425-443）。
 // 职责：上传编排、选中集合、全选三态、批量下载按钮与流程、单删/清空、复制。
@@ -214,6 +215,8 @@ export default function MainContent({ records, reload }) {
                     </button>
                 </div>
             </div>
+
+            <TextComposer onSent={reload} />
 
             <FileList
                 records={records}
