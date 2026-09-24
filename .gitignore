@@ -28,3 +28,6 @@ build/
 
 # Local build tools
 tools/upx/
+
+# Frontend dependencies
+node_modules/
