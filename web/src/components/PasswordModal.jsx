@@ -45,6 +45,12 @@ export default function PasswordModal({ onSuccess }) {
     return (
         <div className="password-modal show">
             <div className="password-modal-content">
+                <span className="icon">
+                    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="4.5" y="10.5" width="15" height="10" rx="2.5" />
+                        <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
+                    </svg>
+                </span>
                 <h2>请输入访问密码</h2>
                 <input
                     type="password"
@@ -59,11 +65,16 @@ export default function PasswordModal({ onSuccess }) {
                     }}
                     onKeyDown={onKeyDown}
                 />
-                <button id="btn-submit-password" className="btn btn-primary" style={{ width: '100%' }} onClick={submit}>
+                <button
+                    id="btn-submit-password"
+                    className="btn btn-primary"
+                    style={{ width: '100%', marginTop: 14 }}
+                    onClick={submit}
+                >
                     确认
                 </button>
                 {error && (
-                    <p id="password-error" className="error-text" style={{ color: '#E53935', marginTop: 10 }}>
+                    <p id="password-error" className="error-text">
                         {error}
                     </p>
                 )}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { clearRecords, deleteRecord } from '../lib/api.js';
+import { copyText } from '../lib/clipboard.js';
 import { canDownloadToDirectory, downloadFile, downloadFilesToDirectory } from '../lib/download.js';
 import { uploadFile } from '../lib/upload.js';
 import { useToast } from '../context/ToastContext.jsx';
@@ -149,10 +150,10 @@ export default function MainContent({ records, reload }) {
                 showToast('复制失败：内容为空', { isError: true });
                 return;
             }
-            try {
-                await navigator.clipboard.writeText(text);
+            const ok = await copyText(text);
+            if (ok) {
                 showToast('已复制到剪贴板');
-            } catch (e) {
+            } else {
                 showToast('复制失败', { isError: true });
             }
         },
@@ -190,6 +191,8 @@ export default function MainContent({ records, reload }) {
         <div id="main-content" className="show">
             <UploadZone onFiles={handleFiles} />
 
+            <TextComposer onSent={reload} />
+
             <div className="list-header">
                 <div className="list-header-left">
                     <input
@@ -203,6 +206,7 @@ export default function MainContent({ records, reload }) {
                     <label htmlFor="select-all" className="list-title">
                         传输列表
                     </label>
+                    <span className="list-count">{fileIds.length > 0 ? `${fileIds.length} 项` : ''}</span>
                 </div>
                 <div className="list-header-right">
                     {showBatchDownload && (
@@ -215,8 +219,6 @@ export default function MainContent({ records, reload }) {
                     </button>
                 </div>
             </div>
-
-            <TextComposer onSent={reload} />
 
             <FileList
                 records={records}

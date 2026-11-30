@@ -5,18 +5,27 @@ import UploadProgressList from './UploadProgressList.jsx';
 // - 文本记录：标签"文本"+IP+内容+复制/删除，无勾选框
 // - 文件记录：勾选框+标签"上传"+IP+`文件名 (大小)`（size=0 无后缀）+下载/删除
 // - JSX 文本插值默认转义，禁用 dangerouslySetInnerHTML（R5-20）
+// 视觉重设计：整列表为一张面单（行间发丝线），空列表给出引导态。
 export default function FileList({ records, uploads, selectedIds, onToggle, onDelete, onCopy, onDownload }) {
+    const list = records || [];
+    const empty = list.length === 0 && (uploads || []).length === 0;
     return (
         <div id="file-list" className="file-list">
             <UploadProgressList uploads={uploads} />
-            {(records || []).map((record) => {
+            {empty && (
+                <div className="list-empty">
+                    <p>还没有传输记录</p>
+                    <p>从上方拖入文件，或让局域网里的设备传来第一个</p>
+                </div>
+            )}
+            {list.map((record) => {
                 const selected = selectedIds.has(record.id);
                 if (record.type === 'text') {
                     return (
                         <div className="file-item" key={record.id} data-id={record.id} data-type={record.type}>
                             <div className="record-content">
                                 <div className="record-header">
-                                    <span className="record-type">文本</span>
+                                    <span className="record-type type-text">文本</span>
                                     <span className="record-meta">{record.from_ip || ''}</span>
                                 </div>
                                 <div className="record-text">{record.content || ''}</div>
