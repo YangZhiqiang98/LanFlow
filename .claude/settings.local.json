@@ -27,7 +27,10 @@
       "Bash(timeout:*)",
       "Bash(git config:*)",
       "Bash(du -sh .git/*)",
-      "Bash(sort -k5 -rh)"
+      "Bash(sort -k5 -rh)",
+      "Bash(go list:*)",
+      "Bash(netstat -ano)",
+      "Bash(xargs -I {} taskkill /F /PID {})"
     ]
   }
 }
